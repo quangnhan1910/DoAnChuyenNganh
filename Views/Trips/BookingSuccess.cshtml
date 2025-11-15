@@ -1,0 +1,137 @@
+@model QNTBus_Web.Models.Booking
+@{
+    ViewData["Title"] = "Đặt vé thành công";
+    
+    // Helper function để format giá tiền VNĐ
+    string FormatPrice(decimal price)
+    {
+        var value = (long)price;
+        return value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
+    }
+}
+
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-success">
+                <div class="card-header bg-success text-white text-center">
+                    <h3 class="mb-0">
+                        <i class="bi bi-check-circle me-2"></i>Đặt vé thành công!
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-success text-center mb-4">
+                        <h5 class="mb-0">Mã booking: <strong>#@Model.Id</strong></h5>
+                    </div>
+
+                    <!-- Thông tin chuyến xe -->
+                    <div class="card mb-3">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="bi bi-calendar-event me-2"></i>Thông tin chuyến xe</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <strong><i class="bi bi-geo-alt-fill me-2"></i>Điểm đi:</strong><br/>
+                                    <span class="fs-5">@Model.Trip?.Route?.FromLocation</span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <strong><i class="bi bi-geo-alt me-2"></i>Điểm đến:</strong><br/>
+                                    <span class="fs-5">@Model.Trip?.Route?.ToLocation</span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <strong><i class="bi bi-calendar-check me-2"></i>Ngày khởi hành:</strong><br/>
+                                    <span>@Model.Trip?.DepartureTime.ToString("dd/MM/yyyy HH:mm")</span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <strong><i class="bi bi-bus-front me-2"></i>Xe:</strong><br/>
+                                    <span>@Model.Trip?.Bus?.PlateNumber - @Model.Trip?.Bus?.BusType</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thông tin ghế đã đặt -->
+                    <div class="card mb-3">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="bi bi-grid-3x3-gap me-2"></i>Ghế đã đặt</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-2">
+                                <strong>Số lượng vé:</strong> @Model.TicketCount vé
+                            </p>
+                            <p class="mb-0">
+                                <strong>Ghế:</strong> 
+                                @string.Join(", ", Model.BookingSeats.Select(bs => bs.SeatCode))
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Thông tin khách hàng -->
+                    <div class="card mb-3">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0"><i class="bi bi-person-circle me-2"></i>Thông tin khách hàng</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-2">
+                                    <strong>Họ và tên:</strong><br/>
+                                    @Model.User?.FullName
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <strong>Email:</strong><br/>
+                                    @Model.User?.Email
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <strong>Số điện thoại:</strong><br/>
+                                    @Model.User?.PhoneNumber
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thông tin thanh toán -->
+                    <div class="card mb-3">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="bi bi-cash-coin me-2"></i>Thông tin thanh toán</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-2">
+                                    <strong>Giá mỗi vé:</strong><br/>
+                                    <span class="fs-5 text-primary">@FormatPrice(Model.PricePerTicket) VNĐ</span>
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <strong>Số lượng vé:</strong><br/>
+                                    <span class="fs-5">@Model.TicketCount</span>
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <strong>Tổng tiền:</strong><br/>
+                                    <span class="fs-4 text-success fw-bold">@FormatPrice(Model.TotalAmount) VNĐ</span>
+                                </div>
+                            </div>
+                            <hr/>
+                            <div class="mb-2">
+                                <strong>Trạng thái:</strong> 
+                                <span class="badge bg-success">@Model.Status</span>
+                            </div>
+                            <div class="mb-0">
+                                <strong>Ngày đặt:</strong> @Model.BookingDate.ToString("dd/MM/yyyy HH:mm")
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <a href="@Url.Action("Index", "Home")" class="btn btn-primary">
+                            <i class="bi bi-house me-2"></i>Về trang chủ
+                        </a>
+                        <a href="@Url.Action("Index", "DatVe")" class="btn btn-outline-primary">
+                            <i class="bi bi-ticket-perforated me-2"></i>Đặt vé khác
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

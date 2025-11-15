@@ -1,0 +1,376 @@
+@model QNTBus_Web.Models.Trip
+@{
+    ViewData["Title"] = "Chi tiết chuyến xe";
+    var driver = ViewBag.Driver as QNTBus_Web.Models.Driver;
+    var assistant = ViewBag.Assistant as QNTBus_Web.Models.Driver;
+    
+    // Helper function để format giá tiền VNĐ
+    string FormatPrice(decimal? price)
+    {
+        if (!price.HasValue) return "-";
+        var value = (long)price.Value;
+        return value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
+    }
+}
+
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Thông tin chuyến xe -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-calendar-event me-2"></i>Thông tin chuyến xe</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h5 class="text-primary">
+                                <i class="bi bi-geo-alt-fill me-2"></i>@Model.Route?.FromLocation
+                            </h5>
+                            <p class="text-muted mb-0">Điểm đi</p>
+                            @if (Model.DepartureStation != null)
+                            {
+                                <div class="mt-2 p-2 bg-light rounded">
+                                    <small class="text-primary d-block mb-1">
+                                        <i class="bi bi-signpost-split me-1"></i><strong>Điểm đón:</strong> @Model.DepartureStation.Name
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="bi bi-geo-alt me-1"></i>@Model.DepartureStation.Address
+                                    </small>
+                                </div>
+                            }
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <h5 class="text-success">
+                                <i class="bi bi-geo-alt me-2"></i>@Model.Route?.ToLocation
+                            </h5>
+                            <p class="text-muted mb-0">Điểm đến</p>
+                            @if (Model.ArrivalStation != null)
+                            {
+                                <div class="mt-2 p-2 bg-light rounded text-end">
+                                    <small class="text-success d-block mb-1">
+                                        <i class="bi bi-signpost-split-fill me-1"></i><strong>Điểm trả:</strong> @(Model.ArrivalStation.ArrivalName ?? "-")
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="bi bi-geo-alt me-1"></i>@(Model.ArrivalStation.ArrivalAddress ?? "-")
+                                    </small>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <strong><i class="bi bi-calendar-check me-2 text-danger"></i>Ngày khởi hành:</strong><br/>
+                            <span class="fs-5">@Model.DepartureTime.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <strong><i class="bi bi-clock me-2 text-danger"></i>Giờ khởi hành:</strong><br/>
+                            <span class="fs-5">@Model.DepartureTime.ToString("HH:mm")</span>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <strong><i class="bi bi-calendar-check me-2 text-success"></i>Ngày đến dự kiến:</strong><br/>
+                            @if (Model.ArrivalTime.HasValue)
+                            {
+                                <span class="fs-5">@Model.ArrivalTime.Value.ToString("dd/MM/yyyy")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <strong><i class="bi bi-clock-history me-2 text-success"></i>Giờ đến dự kiến:</strong><br/>
+                            @if (Model.ArrivalTime.HasValue)
+                            {
+                                <span class="fs-5">@Model.ArrivalTime.Value.ToString("HH:mm")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong><i class="bi bi-truck me-2 text-warning"></i>Xe:</strong><br/>
+                            @if (Model.Bus != null)
+                            {
+                                <span class="fs-5">@Model.Bus.PlateNumber</span>
+                                @if (!string.IsNullOrEmpty(Model.Bus.BusType))
+                                {
+                                    <span class="badge bg-info ms-2">@Model.Bus.BusType</span>
+                                }
+                                @if (Model.Bus.SeatCount > 0)
+                                {
+                                    <span class="badge bg-secondary ms-2">@Model.Bus.SeatCount ghế</span>
+                                }
+                            }
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong><i class="bi bi-currency-dollar me-2 text-success"></i>Giá vé:</strong><br/>
+                            <span class="fs-4 text-success fw-bold">@FormatPrice(Model.Price) VNĐ</span>
+                        </div>
+                    </div>
+
+                    @if (Model.DepartureStation != null || Model.ArrivalStation != null)
+                    {
+                        <hr class="my-4" />
+                        <h6 class="mb-3"><i class="bi bi-building me-2 text-primary"></i>Thông tin bến xe</h6>
+                        <div class="row">
+                            @if (Model.DepartureStation != null)
+                            {
+                                <div class="col-md-6 mb-3">
+                                    <div class="card border-primary">
+                                        <div class="card-body">
+                                            <h6 class="card-title text-primary">
+                                                <i class="bi bi-signpost-split me-2"></i>Điểm đón
+                                            </h6>
+                                            <p class="card-text mb-1">
+                                                <strong>@Model.DepartureStation.Name</strong>
+                                            </p>
+                                            <p class="card-text text-muted mb-0 small">
+                                                <i class="bi bi-geo-alt me-1"></i>@Model.DepartureStation.Address
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                            @if (Model.ArrivalStation != null)
+                            {
+                                <div class="col-md-6 mb-3">
+                                    <div class="card border-success">
+                                        <div class="card-body">
+                                            <h6 class="card-title text-success">
+                                                <i class="bi bi-signpost-split-fill me-2"></i>Điểm trả
+                                            </h6>
+                                            <p class="card-text mb-1">
+                                                <strong>@(Model.ArrivalStation.ArrivalName ?? "-")</strong>
+                                            </p>
+                                            <p class="card-text text-muted mb-0 small">
+                                                <i class="bi bi-geo-alt me-1"></i>@(Model.ArrivalStation.ArrivalAddress ?? "-")
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Hình ảnh và tiện ích -->
+            @if (Model.Bus != null)
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-images me-2"></i>Hình ảnh và tiện ích xe</h5>
+                    </div>
+                    <div class="card-body">
+                        @if (Model.Bus.ImageList != null && Model.Bus.ImageList.Any())
+                        {
+                            <div class="mb-4">
+                                <h6 class="mb-3">Hình ảnh xe (@Model.Bus.ImageList.Count hình)</h6>
+                                <div class="row g-3">
+                                    @foreach (var img in Model.Bus.ImageList)
+                                    {
+                                        <div class="col-md-4">
+                                            <img src="@img" alt="Hình ảnh xe" class="img-fluid rounded shadow-sm" 
+                                                 style="height: 200px; width: 100%; object-fit: cover; cursor: pointer;" 
+                                                 onclick="openImageModal('@img')" />
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        @if (!string.IsNullOrEmpty(Model.Bus.Amenities))
+                        {
+                            <hr />
+                            <h6 class="mb-3">Tiện ích trên xe</h6>
+                            <div class="row">
+                                @{
+                                    var amenities = Model.Bus.Amenities.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                                }
+                                @foreach (var amenity in amenities)
+                                {
+                                    <div class="col-md-6 mb-2">
+                                        <span class="badge bg-success me-2">
+                                            <i class="bi bi-check-circle me-1"></i>@amenity.Trim()
+                                        </span>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Thông tin tài xế -->
+            @if (driver != null)
+            {
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-primary text-white">
+                        <h6 class="mb-0"><i class="bi bi-person-badge me-2"></i>Tài xế</h6>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-1"><strong>@driver.FullName</strong></p>
+                        <p class="mb-0 text-muted"><i class="bi bi-telephone me-1"></i>@driver.PhoneNumber</p>
+                    </div>
+                </div>
+            }
+
+            <!-- Sơ đồ ghế -->
+            @{
+                var seatsList = ViewBag.Seats as List<QNTBus_Web.Models.BusSeat>;
+            }
+            @if (Model.Bus != null && ((Model.Bus.BusType == "Ghế ngồi" && (Model.Bus.SeatCount == 16 || Model.Bus.SeatCount == 19 || Model.Bus.SeatCount == 29 || Model.Bus.SeatCount == 45)) || (Model.Bus.BusType == "Giường nằm" && Model.Bus.SeatCount == 45) || (Model.Bus.BusType == "Limousine" && Model.Bus.SeatCount == 19)))
+            {
+                @if (seatsList != null && seatsList.Any())
+                {
+                    <div class="card shadow-sm mb-3">
+                        <div class="card-header bg-info text-white">
+                            <h6 class="mb-0"><i class="bi bi-grid-3x3-gap me-2"></i>Chọn ghế</h6>
+                        </div>
+                        <div class="card-body">
+                            <!-- Legend - Chú thích trạng thái ghế -->
+                            <div class="mb-4">
+                                <div class="d-flex flex-wrap justify-content-center align-items-center gap-3 p-3 bg-light rounded">
+                                    <div class="d-flex align-items-center">
+                                        <span class="badge bg-primary me-2" style="width: 20px; height: 20px; display: inline-block;"></span>
+                                        <small class="text-muted">Còn trống</small>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <span class="badge bg-secondary me-2" style="width: 20px; height: 20px; display: inline-block;"></span>
+                                        <small class="text-muted">Không bán</small>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <span class="badge bg-danger me-2" style="width: 20px; height: 20px; display: inline-block;"></span>
+                                        <small class="text-muted">Đã bán</small>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <span class="badge bg-success me-2" style="width: 20px; height: 20px; display: inline-block;"></span>
+                                        <small class="text-muted">Đang chọn</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Sơ đồ ghế - Căn giữa -->
+                            <div class="d-flex justify-content-center mb-4">
+                                <div id="seat-map" class="seat-map-container"></div>
+                            </div>
+                            
+                            <!-- Thông tin ghế đã chọn -->
+                            <div class="alert alert-info mb-0 text-center">
+                                <i class="bi bi-info-circle me-2"></i>
+                                <strong>Đã chọn: <span id="selectedCount" class="text-primary">0</span> ghế</strong>
+                                <span id="selectedSeats" class="ms-2 text-muted small"></span>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <strong>Sơ đồ ghế chưa sẵn sàng.</strong> Vui lòng liên hệ để đặt vé.
+                    </div>
+                }
+            }
+
+            <!-- Nút đặt vé -->
+            <div class="card shadow-sm">
+                <div class="card-body text-center">
+                    <h5 class="text-success mb-3" id="totalPrice">@FormatPrice(Model.Price) VNĐ</h5>
+                    <small class="text-muted d-block mb-2" id="pricePerTicket">Giá mỗi vé: @FormatPrice(Model.Price) VNĐ</small>
+                    <button type="button" id="continuePaymentBtn" class="btn btn-primary btn-lg w-100" disabled>
+                        <i class="bi bi-credit-card me-2"></i>Tiếp tục thanh toán
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal để xem hình ảnh lớn -->
+<div class="modal fade" id="imageModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Hình ảnh xe</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="modalImage" src="" alt="Hình ảnh xe" class="img-fluid" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        /* CSS cho sơ đồ ghế - Cân bằng và chuyên nghiệp */
+        .seat-map-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .seat-btn {
+            transition: all 0.2s ease !important;
+        }
+        
+        .seat-btn:hover:not(:disabled) {
+            transform: scale(1.08) !important;
+            z-index: 10;
+            position: relative;
+        }
+        
+        .seat-btn:active:not(:disabled) {
+            transform: scale(0.98) !important;
+        }
+        
+        /* Cải thiện card chọn ghế */
+        #seat-map {
+            min-height: 400px;
+        }
+        
+        /* Legend đẹp hơn */
+        .bg-light.rounded {
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+    </style>
+    
+    <script>
+        function openImageModal(imageSrc) {
+            document.getElementById('modalImage').src = imageSrc;
+            var modal = new bootstrap.Modal(document.getElementById('imageModal'));
+            modal.show();
+        }
+    </script>
+
+    @{
+        var seatsList = ViewBag.Seats as List<QNTBus_Web.Models.BusSeat>;
+        if (Model.Bus != null && ((Model.Bus.BusType == "Ghế ngồi" && (Model.Bus.SeatCount == 16 || Model.Bus.SeatCount == 19 || Model.Bus.SeatCount == 29 || Model.Bus.SeatCount == 45)) || (Model.Bus.BusType == "Giường nằm" && Model.Bus.SeatCount == 45) || (Model.Bus.BusType == "Limousine" && Model.Bus.SeatCount == 19)) && seatsList != null && seatsList.Any())
+        {
+            var seatMapJson = new System.Collections.Generic.Dictionary<string, object>();
+            foreach (var seat in seatsList)
+            {
+                seatMapJson[seat.SeatCode] = new { Id = seat.Id, SeatCode = seat.SeatCode, Status = seat.Status };
+            }
+            var seatMapJsonString = System.Text.Json.JsonSerializer.Serialize(seatMapJson);
+
+    <script id="seat-map-data" 
+            type="application/json" 
+            data-trip-price="@Model.Price" 
+            data-seat-count="@Model.Bus.SeatCount"
+            data-bus-type="@Model.Bus.BusType">@Html.Raw(seatMapJsonString)</script>
+    <script src="~/js/trip-seat-map.js"></script>
+    <script>
+        document.getElementById('continuePaymentBtn').dataset.bookingUrl = '@Url.Action("Booking", "Trips", new { id = Model.Id })';
+    </script>
+        }
+    }
+}

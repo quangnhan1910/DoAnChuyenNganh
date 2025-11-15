@@ -1,0 +1,388 @@
+@model QNTBus_Web.Models.Trip
+@{
+    ViewData["Title"] = "Đặt vé xe";
+    var seats = ViewBag.Seats as List<QNTBus_Web.Models.BusSeat> ?? new List<QNTBus_Web.Models.BusSeat>();
+    var trip = ViewBag.Trip as QNTBus_Web.Models.Trip ?? Model;
+    var selectedSeatIds = ViewBag.SelectedSeatIds as List<int> ?? new List<int>();
+    
+    // Lấy thông tin khách hàng từ session
+    var phone = Context.Session.GetString("UserPhone");
+    QNTBus_Web.Models.UserAccount? user = null;
+    if (!string.IsNullOrEmpty(phone))
+    {
+        user = ViewBag.User as QNTBus_Web.Models.UserAccount;
+    }
+    
+    // Helper function để format giá tiền VNĐ
+    string FormatPrice(decimal? price)
+    {
+        if (!price.HasValue) return "-";
+        var value = (long)price.Value;
+        return value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
+    }
+}
+
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Thông tin chuyến xe -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-calendar-event me-2"></i>Thông tin chuyến xe</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h5 class="text-primary">
+                                <i class="bi bi-geo-alt-fill me-2"></i>@Model.Route?.FromLocation
+                            </h5>
+                            <p class="text-muted mb-0">Điểm đi</p>
+                            @if (Model.DepartureStation != null)
+                            {
+                                <div class="mt-2 p-2 bg-light rounded">
+                                    <small class="text-primary d-block mb-1">
+                                        <i class="bi bi-signpost-split me-1"></i><strong>Điểm đón:</strong> @Model.DepartureStation.Name
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="bi bi-geo-alt me-1"></i>@Model.DepartureStation.Address
+                                    </small>
+                                </div>
+                            }
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <h5 class="text-success">
+                                <i class="bi bi-geo-alt me-2"></i>@Model.Route?.ToLocation
+                            </h5>
+                            <p class="text-muted mb-0">Điểm đến</p>
+                            @if (Model.ArrivalStation != null)
+                            {
+                                <div class="mt-2 p-2 bg-light rounded text-end">
+                                    <small class="text-primary d-block mb-1">
+                                        <i class="bi bi-signpost-split me-1"></i><strong>Điểm đến:</strong> @Model.ArrivalStation.Name
+                                    </small>
+                                    <small class="text-muted d-block">
+                                        <i class="bi bi-geo-alt me-1"></i>@Model.ArrivalStation.Address
+                                    </small>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <strong><i class="bi bi-calendar-check me-2 text-danger"></i>Ngày khởi hành:</strong><br/>
+                            <span class="fs-5">@Model.DepartureTime.ToString("dd/MM/yyyy")</span>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <strong><i class="bi bi-clock me-2 text-danger"></i>Giờ khởi hành:</strong><br/>
+                            <span class="fs-5">@Model.DepartureTime.ToString("HH:mm")</span>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <strong><i class="bi bi-calendar-check me-2 text-success"></i>Ngày đến dự kiến:</strong><br/>
+                            @if (Model.ArrivalTime.HasValue)
+                            {
+                                <span class="fs-5">@Model.ArrivalTime.Value.ToString("dd/MM/yyyy")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <strong><i class="bi bi-clock-history me-2 text-success"></i>Giờ đến dự kiến:</strong><br/>
+                            @if (Model.ArrivalTime.HasValue)
+                            {
+                                <span class="fs-5">@Model.ArrivalTime.Value.ToString("HH:mm")</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </div>
+                    </div>
+
+                    @if (Model.Bus != null)
+                    {
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="p-3 bg-light rounded">
+                                    <small class="text-muted d-block mb-1">
+                                        <i class="bi bi-bus-front me-1"></i><strong>Xe:</strong> @Model.Bus.PlateNumber - @Model.Bus.BusType (@Model.Bus.SeatCount chỗ)
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Sơ đồ ghế với các ghế đã chọn -->
+            @if (Model.Bus != null && ((Model.Bus.BusType == "Ghế ngồi" && (Model.Bus.SeatCount == 16 || Model.Bus.SeatCount == 19 || Model.Bus.SeatCount == 29 || Model.Bus.SeatCount == 45)) || (Model.Bus.BusType == "Giường nằm" && Model.Bus.SeatCount == 45) || (Model.Bus.BusType == "Limousine" && Model.Bus.SeatCount == 19)) && seats.Any())
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="mb-0"><i class="bi bi-grid-3x3-gap me-2"></i>Sơ đồ ghế</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3 text-center">
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle me-1"></i>
+                                <span class="badge bg-primary me-1">Xanh</span> Còn trống
+                                <span class="badge bg-secondary me-1 ms-2">Xám</span> Không bán
+                                <span class="badge bg-danger me-1 ms-2">Đỏ</span> Đã bán
+                                <span class="badge bg-success me-1 ms-2">Xanh lá</span> Đang chọn
+                            </small>
+                        </div>
+                        <div class="d-flex justify-content-center mb-3">
+                            <div id="seat-map" class="seat-map-container"></div>
+                        </div>
+                        <div class="alert alert-info mb-0 text-center">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <strong>Đã chọn: <span id="selectedCount" class="text-primary">0</span> ghế</strong>
+                            <span id="selectedSeats" class="ms-2 text-muted small"></span>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Thông tin khách hàng -->
+            @if (user != null)
+            {
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="bi bi-person-circle me-2"></i>Thông tin khách hàng</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <strong><i class="bi bi-person me-2"></i>Họ và tên:</strong><br/>
+                                <span class="fs-5">@user.FullName</span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <strong><i class="bi bi-envelope me-2"></i>Email:</strong><br/>
+                                <span class="fs-5">@user.Email</span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <strong><i class="bi bi-telephone me-2"></i>Số điện thoại:</strong><br/>
+                                <span class="fs-5">@user.PhoneNumber</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    Vui lòng đăng nhập để đặt vé.
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Thanh toán -->
+            <div class="card shadow-sm sticky-top" style="top: 20px;">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-cash-coin me-2"></i>Thanh toán</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Giá mỗi vé:</small>
+                        <h5 class="text-primary mb-0" id="pricePerTicket">@FormatPrice(Model.Price) VNĐ</h5>
+                    </div>
+                    <hr />
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Số lượng vé:</small>
+                        <h4 class="text-success mb-0" id="ticketQuantity">0</h4>
+                        <small class="text-muted" id="selectedSeatsText"></small>
+                    </div>
+                    <hr />
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-1">Tổng tiền:</small>
+                        <h3 class="text-success fw-bold mb-0" id="totalPrice">0 VNĐ</h3>
+                    </div>
+                    <hr />
+                    
+                    <!-- Phương thức thanh toán -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold"><i class="bi bi-credit-card me-2"></i>Phương thức thanh toán:</label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="paymentMethod" id="paymentOnline" value="Online">
+                            <label class="form-check-label" for="paymentOnline">
+                                <img src="https://upload.wikimedia.org/wikipedia/vi/f/fe/MoMo_Logo.png" alt="MoMo" style="height: 24px; vertical-align: middle;" class="me-1" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" />
+                                <span style="display:none;"><i class="bi bi-wallet2 me-1"></i></span>
+                                Thanh toán online
+                            </label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="paymentMethod" id="paymentCounter" value="Counter" checked>
+                            <label class="form-check-label" for="paymentCounter">
+                                <i class="bi bi-cash-stack me-1"></i>Thanh toán tại quầy
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Form cho thanh toán tại quầy -->
+                    <form id="counterPaymentForm" asp-action="ConfirmBooking" method="post">
+                        <input type="hidden" name="tripId" value="@Model.Id" />
+                        <input type="hidden" name="seatIds" id="seatIdsInput" value="" />
+                        <input type="hidden" name="paymentMethod" id="paymentMethodInput" value="Counter" />
+                        <button type="submit" class="btn btn-primary btn-lg w-100" id="confirmBookingBtn" disabled>
+                            <i class="bi bi-check-circle me-2"></i>Xác nhận đặt vé
+                        </button>
+                    </form>
+                    
+                    <!-- Nút Pay with MoMo (thanh toán online) -->
+                    <button type="button" class="btn btn-danger btn-lg w-100 mb-2 d-none" id="payWithMoMoBtn" disabled>
+                        <i class="bi bi-wallet2 me-2"></i>Pay with MoMo
+                    </button>
+                    
+                    <a href="@Url.Action("Details", "Trips", new { id = Model.Id })" class="btn btn-secondary w-100 mt-2">
+                        <i class="bi bi-arrow-left me-2"></i>Quay lại
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        .seat-map-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+    </style>
+
+    @{
+        if (Model.Bus != null && ((Model.Bus.BusType == "Ghế ngồi" && (Model.Bus.SeatCount == 16 || Model.Bus.SeatCount == 19 || Model.Bus.SeatCount == 29 || Model.Bus.SeatCount == 45)) || (Model.Bus.BusType == "Giường nằm" && Model.Bus.SeatCount == 45) || (Model.Bus.BusType == "Limousine" && Model.Bus.SeatCount == 19)) && seats.Any())
+        {
+            var seatMapJson = new System.Collections.Generic.Dictionary<string, object>();
+            foreach (var seat in seats)
+            {
+                seatMapJson[seat.SeatCode] = new { Id = seat.Id, SeatCode = seat.SeatCode, Status = seat.Status };
+            }
+            var seatMapJsonString = System.Text.Json.JsonSerializer.Serialize(seatMapJson);
+
+    <script id="seat-map-data" 
+            type="application/json" 
+            data-trip-price="@Model.Price" 
+            data-seat-count="@Model.Bus.SeatCount"
+            data-bus-type="@Model.Bus.BusType">@Html.Raw(seatMapJsonString)</script>
+    <script src="~/js/trip-seat-map.js"></script>
+    <script>
+        // Load các ghế đã chọn từ query string
+        const urlParams = new URLSearchParams(window.location.search);
+        const seatIdsParam = urlParams.get('seatIds');
+        let preSelectedSeatIds = [];
+        if (seatIdsParam) {
+            preSelectedSeatIds = seatIdsParam.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
+        }
+
+        // Xử lý chuyển đổi phương thức thanh toán
+        function updatePaymentMethod() {
+            const paymentOnline = document.getElementById('paymentOnline');
+            const paymentCounter = document.getElementById('paymentCounter');
+            const payWithMoMoBtn = document.getElementById('payWithMoMoBtn');
+            const counterPaymentForm = document.getElementById('counterPaymentForm');
+            const paymentMethodInput = document.getElementById('paymentMethodInput');
+            
+            if (paymentOnline.checked) {
+                // Thanh toán online
+                payWithMoMoBtn.classList.remove('d-none');
+                counterPaymentForm.classList.add('d-none');
+                if (paymentMethodInput) paymentMethodInput.value = 'Online';
+            } else {
+                // Thanh toán tại quầy
+                payWithMoMoBtn.classList.add('d-none');
+                counterPaymentForm.classList.remove('d-none');
+                if (paymentMethodInput) paymentMethodInput.value = 'Counter';
+            }
+        }
+        
+        // Xử lý nút Pay with MoMo (mở tab mới - placeholder)
+        document.addEventListener('DOMContentLoaded', function() {
+            const payWithMoMoBtn = document.getElementById('payWithMoMoBtn');
+            if (payWithMoMoBtn) {
+                payWithMoMoBtn.addEventListener('click', function() {
+                    if (window.selectedSeats && window.selectedSeats.length === 0) {
+                        alert('Vui lòng chọn ít nhất một ghế!');
+                        return;
+                    }
+                    
+                    // TODO: Sẽ phát triển tính năng thanh toán MoMo sau
+                    // Hiện tại mở tab mới với URL placeholder
+                    const seatIds = window.selectedSeats ? window.selectedSeats.map(s => s.id).join(',') : '';
+                    const paymentUrl = '@Url.Action("MoMoPayment", "Trips", new { id = Model.Id })' + '?seatIds=' + seatIds;
+                    window.open(paymentUrl, '_blank');
+                });
+            }
+            
+            // Lắng nghe thay đổi phương thức thanh toán
+            const paymentOnline = document.getElementById('paymentOnline');
+            const paymentCounter = document.getElementById('paymentCounter');
+            if (paymentOnline) paymentOnline.addEventListener('change', updatePaymentMethod);
+            if (paymentCounter) paymentCounter.addEventListener('change', updatePaymentMethod);
+            
+            // Khởi tạo phương thức thanh toán
+            updatePaymentMethod();
+            
+            // Override updateTotalPrice để cập nhật trạng thái nút
+            const originalUpdateTotalPrice = window.updateTotalPrice;
+            window.updateTotalPrice = function() {
+                if (originalUpdateTotalPrice) originalUpdateTotalPrice();
+                
+                const quantity = window.selectedSeats ? window.selectedSeats.length : 0;
+                const payWithMoMoBtn = document.getElementById('payWithMoMoBtn');
+                const confirmBookingBtn = document.getElementById('confirmBookingBtn');
+                
+                // Enable/disable nút dựa trên số ghế đã chọn
+                if (payWithMoMoBtn) {
+                    payWithMoMoBtn.disabled = quantity === 0 || !@(user != null ? "true" : "false");
+                }
+                if (confirmBookingBtn) {
+                    confirmBookingBtn.disabled = quantity === 0 || !@(user != null ? "true" : "false");
+                }
+            };
+            
+            // Đợi trip-seat-map.js load xong
+            setTimeout(() => {
+                if (preSelectedSeatIds.length > 0 && window.selectedSeats) {
+                    preSelectedSeatIds.forEach(seatId => {
+                        // Tìm ghế trong seatMapData
+                        let seat = null;
+                        for (const code in window.seats) {
+                            if (window.seats[code].Id === seatId) {
+                                seat = window.seats[code];
+                                break;
+                            }
+                        }
+                        
+                        if (seat && (seat.Status === "Available" || seat.Status === "Selecting")) {
+                            const index = window.selectedSeats.findIndex(s => s.id === seatId);
+                            if (index === -1) {
+                                window.selectedSeats.push({ id: seat.Id, code: seat.SeatCode });
+                                
+                                // Highlight ghế đã chọn
+                                const btn = document.querySelector(`[data-seat-id="${seatId}"]`);
+                                if (btn) {
+                                    btn.classList.remove('btn-outline-primary', 'btn-outline-success');
+                                    btn.classList.add('btn-success');
+                                    btn.style.transform = "scale(1.05)";
+                                    btn.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+                                }
+                            }
+                        }
+                    });
+                    
+                    if (window.updateTotalPrice) {
+                        window.updateTotalPrice();
+                    }
+                }
+            }, 1000);
+        });
+    </script>
+        }
+    }
+}

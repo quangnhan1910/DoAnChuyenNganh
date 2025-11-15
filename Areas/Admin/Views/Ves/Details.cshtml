@@ -1,0 +1,267 @@
+@model QNTBus_Web.Models.Booking
+@{
+    ViewData["Title"] = "Chi tiết booking";
+    
+    // Helper function để format giá tiền VNĐ
+    string FormatPrice(decimal price)
+    {
+        var value = (long)price;
+        return value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
+    }
+    
+    // Helper function để format trạng thái
+    string GetStatusText(string? status)
+    {
+        return status switch
+        {
+            "Pending" => "Chờ xử lý",
+            "Confirmed" => "Đã xác nhận",
+            "Cancelled" => "Đã hủy",
+            "Completed" => "Hoàn thành",
+            _ => status ?? "-"
+        };
+    }
+    
+    string GetStatusClass(string? status)
+    {
+        return status switch
+        {
+            "Pending" => "warning",
+            "Confirmed" => "success",
+            "Cancelled" => "danger",
+            "Completed" => "info",
+            _ => "secondary"
+        };
+    }
+    
+    // Load ghế để hiển thị sơ đồ
+    var seats = Model.BookingSeats.Select(bs => bs.Seat).Where(s => s != null).ToList();
+    var trip = Model.Trip;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-ticket-perforated me-2"></i>Chi tiết booking #@Model.Id</h2>
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Thông tin chuyến xe -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-calendar-event me-2"></i>Thông tin chuyến xe</h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong><i class="bi bi-geo-alt-fill me-2"></i>Điểm đi:</strong><br/>
+                        <span class="fs-5">@trip?.Route?.FromLocation</span>
+                        @if (trip?.DepartureStation != null)
+                        {
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="bi bi-signpost-split me-1"></i>@trip.DepartureStation.Name
+                                </small>
+                            </div>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <strong><i class="bi bi-geo-alt me-2"></i>Điểm đến:</strong><br/>
+                        <span class="fs-5">@trip?.Route?.ToLocation</span>
+                        @if (trip?.ArrivalStation != null)
+                        {
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    <i class="bi bi-signpost-split me-1"></i>@trip.ArrivalStation.Name
+                                </small>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <strong><i class="bi bi-calendar-check me-2"></i>Ngày khởi hành:</strong><br/>
+                        <span>@trip?.DepartureTime.ToString("dd/MM/yyyy")</span>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <strong><i class="bi bi-clock me-2"></i>Giờ khởi hành:</strong><br/>
+                        <span>@trip?.DepartureTime.ToString("HH:mm")</span>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <strong><i class="bi bi-bus-front me-2"></i>Xe:</strong><br/>
+                        <span>@trip?.Bus?.PlateNumber - @trip?.Bus?.BusType</span>
+                        @if (trip?.Bus?.SeatCount > 0)
+                        {
+                            <br/><small class="text-muted">
+                                <i class="bi bi-people me-1"></i>@trip.Bus.SeatCount chỗ
+                            </small>
+                        }
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <strong><i class="bi bi-cash-coin me-2"></i>Giá vé:</strong><br/>
+                        <span class="text-success">@FormatPrice(Model.PricePerTicket) VNĐ</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sơ đồ ghế với các ghế đã đặt -->
+        @if (trip != null && trip.Bus != null && ((trip.Bus.BusType == "Ghế ngồi" && (trip.Bus.SeatCount == 16 || trip.Bus.SeatCount == 19 || trip.Bus.SeatCount == 29 || trip.Bus.SeatCount == 45)) || (trip.Bus.BusType == "Giường nằm" && trip.Bus.SeatCount == 45) || (trip.Bus.BusType == "Limousine" && trip.Bus.SeatCount == 19)))
+        {
+            var allSeats = ViewBag.AllSeats as List<QNTBus_Web.Models.BusSeat> ?? new List<QNTBus_Web.Models.BusSeat>();
+            var bookedSeatIds = Model.BookingSeats.Select(bs => bs.SeatId).ToList();
+            
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-grid-3x3-gap me-2"></i>Sơ đồ ghế</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3 text-center">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <span class="badge bg-primary me-1">Xanh</span> Còn trống
+                            <span class="badge bg-secondary me-1 ms-2">Xám</span> Không bán
+                            <span class="badge bg-danger me-1 ms-2">Đỏ</span> Đã bán
+                            <span class="badge bg-success me-1 ms-2">Xanh lá</span> Ghế đã đặt trong booking này
+                        </small>
+                    </div>
+                    <div class="d-flex justify-content-center mb-3">
+                        <div id="seat-map" class="seat-map-container"></div>
+                    </div>
+                    <div class="alert alert-success mb-0 text-center">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Ghế đã đặt trong booking này:</strong> 
+                        <span class="text-primary">@string.Join(", ", Model.BookingSeats.Select(bs => bs.SeatCode))</span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Thông tin khách hàng -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="bi bi-person-circle me-2"></i>Thông tin khách hàng</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Họ và tên:</strong><br/>
+                    <span>@Model.User?.FullName</span>
+                </div>
+                <div class="mb-3">
+                    <strong>Email:</strong><br/>
+                    <span>@Model.User?.Email</span>
+                </div>
+                <div class="mb-0">
+                    <strong>Số điện thoại:</strong><br/>
+                    <span>@Model.User?.PhoneNumber</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thông tin thanh toán -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-cash-coin me-2"></i>Thông tin thanh toán</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Giá mỗi vé:</strong><br/>
+                    <span class="fs-5 text-primary">@FormatPrice(Model.PricePerTicket) VNĐ</span>
+                </div>
+                <div class="mb-3">
+                    <strong>Số lượng vé:</strong><br/>
+                    <span class="fs-5">@Model.TicketCount</span>
+                </div>
+                <hr/>
+                <div class="mb-3">
+                    <strong>Tổng tiền:</strong><br/>
+                    <span class="fs-4 text-success fw-bold">@FormatPrice(Model.TotalAmount) VNĐ</span>
+                </div>
+                <hr/>
+                <div class="mb-3">
+                    <strong>Trạng thái thanh toán:</strong><br/>
+                    <span class="badge bg-@(Model.PaymentStatus == "Paid" ? "success" : Model.PaymentStatus == "Cancelled" ? "danger" : "warning") fs-6">
+                        @(Model.PaymentStatus == "Paid" ? "Đã thanh toán" : Model.PaymentStatus == "Cancelled" ? "Hủy vé" : "Chưa thanh toán")
+                    </span>
+                </div>
+                <div class="mb-0">
+                    <strong>Ngày đặt:</strong><br/>
+                    <span>@Model.BookingDate.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <hr/>
+                    <div class="mb-0">
+                        <strong>Ghi chú:</strong><br/>
+                        <span class="text-muted">@Model.Notes</span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Thao tác -->
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning w-100">
+                    <i class="bi bi-pencil me-2"></i>Sửa booking
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        .seat-map-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+    </style>
+
+        @{
+            var allSeats = ViewBag.AllSeats as List<QNTBus_Web.Models.BusSeat> ?? new List<QNTBus_Web.Models.BusSeat>();
+            if (trip != null && trip.Bus != null && allSeats.Any() && ((trip.Bus.BusType == "Ghế ngồi" && (trip.Bus.SeatCount == 16 || trip.Bus.SeatCount == 19 || trip.Bus.SeatCount == 29 || trip.Bus.SeatCount == 45)) || (trip.Bus.BusType == "Giường nằm" && trip.Bus.SeatCount == 45) || (trip.Bus.BusType == "Limousine" && trip.Bus.SeatCount == 19)))
+            {
+                var seatMapJson = new System.Collections.Generic.Dictionary<string, object>();
+                var bookedSeatIds = Model.BookingSeats.Select(bs => bs.SeatId).ToList();
+                
+                foreach (var seat in allSeats)
+                {
+                    // Nếu ghế thuộc booking này, highlight màu xanh lá (giữ nguyên status để trip-seat-map.js xử lý)
+                    seatMapJson[seat.SeatCode] = new { Id = seat.Id, SeatCode = seat.SeatCode, Status = seat.Status };
+                }
+                
+                var seatMapJsonString = System.Text.Json.JsonSerializer.Serialize(seatMapJson);
+
+    <script id="seat-map-data" 
+            type="application/json" 
+            data-trip-price="@Model.PricePerTicket" 
+            data-seat-count="@trip.Bus.SeatCount"
+            data-bus-type="@trip.Bus.BusType">@Html.Raw(seatMapJsonString)</script>
+    <script src="~/js/trip-seat-map.js"></script>
+    <script>
+        // Override để highlight ghế đã đặt trong booking này
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(() => {
+                const bookedSeatIds = [@string.Join(",", Model.BookingSeats.Select(bs => bs.SeatId))];
+                bookedSeatIds.forEach(seatId => {
+                    const btn = document.querySelector(`[data-seat-id="${seatId}"]`);
+                    if (btn) {
+                        btn.classList.remove('btn-danger', 'btn-outline-primary', 'btn-secondary');
+                        btn.classList.add('btn-success');
+                        btn.style.transform = "scale(1.05)";
+                        btn.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+                    }
+                });
+            }, 1000);
+        });
+    </script>
+        }
+    }
+}
+

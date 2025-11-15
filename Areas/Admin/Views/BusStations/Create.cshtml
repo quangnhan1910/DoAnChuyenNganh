@@ -1,0 +1,96 @@
+@model QNTBus_Web.Models.BusStation
+@{
+    ViewData["Title"] = "Thêm bến xe";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-plus-circle me-2"></i>Thêm bến xe mới</h2>
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <fieldset class="border p-3 mb-3 rounded">
+                <legend class="w-auto px-2 h6 text-primary">
+                    <i class="bi bi-signpost-split me-1"></i>Thông tin điểm đón
+                </legend>
+                
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="Name" class="form-label">
+                            <i class="bi bi-building me-1 text-primary"></i>Tên điểm đón
+                        </label>
+                        <input asp-for="Name" class="form-control" placeholder="VD: Bến xe Miền Đông" />
+                        <span asp-validation-for="Name" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="Address" class="form-label">
+                            <i class="bi bi-geo-alt me-1 text-info"></i>Địa chỉ điểm đón
+                        </label>
+                        <textarea asp-for="Address" class="form-control" rows="3" placeholder="Nhập địa chỉ đầy đủ của điểm đón"></textarea>
+                        <span asp-validation-for="Address" class="text-danger"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="border p-3 mb-3 rounded">
+                <legend class="w-auto px-2 h6 text-success">
+                    <i class="bi bi-signpost-split-fill me-1"></i>Thông tin điểm trả
+                </legend>
+                
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="ArrivalName" class="form-label">
+                            <i class="bi bi-building me-1 text-success"></i>Tên điểm trả
+                        </label>
+                        <input asp-for="ArrivalName" class="form-control" placeholder="VD: Bến xe Nha Trang" />
+                        <span asp-validation-for="ArrivalName" class="text-danger"></span>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label asp-for="ArrivalAddress" class="form-label">
+                            <i class="bi bi-geo-alt me-1 text-info"></i>Địa chỉ điểm trả
+                        </label>
+                        <textarea asp-for="ArrivalAddress" class="form-control" rows="3" placeholder="Nhập địa chỉ đầy đủ của điểm trả"></textarea>
+                        <span asp-validation-for="ArrivalAddress" class="text-danger"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Status" class="form-label">
+                        <i class="bi bi-info-circle me-1 text-success"></i>Trạng thái
+                    </label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="Hoạt động">Hoạt động</option>
+                        <option value="Đóng cửa">Đóng cửa</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>Lưu
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+

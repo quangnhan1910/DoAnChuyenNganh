@@ -1,0 +1,76 @@
+@{
+    ViewData["Title"] = "Liên hệ";
+}
+
+<div class="container mt-4">
+    <h2>Liên hệ với chúng tôi</h2>
+    <hr />
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Gửi tin nhắn</h5>
+                    
+                    <form>
+                        <div class="mb-3">
+                            <label class="form-label">Họ và tên</label>
+                            <input type="text" class="form-control" placeholder="Nhập họ tên" />
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-control" placeholder="Nhập email" />
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Số điện thoại</label>
+                            <input type="tel" class="form-control" placeholder="Nhập số điện thoại" />
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Nội dung</label>
+                            <textarea class="form-control" rows="4" placeholder="Nhập nội dung..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i> Gửi tin nhắn
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Thông tin liên hệ</h5>
+                    
+                    <div class="mb-3">
+                        <i class="bi bi-geo-alt-fill text-primary"></i>
+                        <strong> Địa chỉ:</strong><br />
+                        <span class="ms-4">123 Đường ABC, Quận XYZ, TP.HCM</span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <i class="bi bi-telephone-fill text-primary"></i>
+                        <strong> Hotline:</strong><br />
+                        <span class="ms-4">0356 045 010</span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <i class="bi bi-envelope-fill text-primary"></i>
+                        <strong> Email:</strong><br />
+                        <span class="ms-4">support@qntbus.vn</span>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <i class="bi bi-clock-fill text-primary"></i>
+                        <strong> Giờ làm việc:</strong><br />
+                        <span class="ms-4">Thứ 2 - Chủ nhật: 7:00 - 22:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

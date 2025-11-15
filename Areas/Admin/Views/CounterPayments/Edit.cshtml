@@ -1,0 +1,404 @@
+@model QNTBus_Web.Models.Booking
+@{
+    ViewData["Title"] = "Sửa thanh toán tại quầy";
+    
+    var trip = Model.Trip;
+    
+    // Helper function để format giá tiền VNĐ
+    string FormatPrice(decimal price)
+    {
+        var value = (long)price;
+        return value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
+    }
+    
+    var allSeats = ViewBag.AllSeats as List<QNTBus_Web.Models.BusSeat> ?? new List<QNTBus_Web.Models.BusSeat>();
+    var currentSeatIds = Model.BookingSeats.Select(bs => bs.SeatId).ToList();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-cash-stack me-2"></i>Sửa thanh toán tại quầy #@Model.Id</h2>
+    <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Thông tin booking</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post" id="editBookingForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Khách hàng:</strong></label>
+                        <div class="form-control-plaintext">@Model.User?.FullName (@Model.User?.PhoneNumber)</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Số lượng vé:</strong></label>
+                        <div class="form-control-plaintext">@Model.TicketCount vé</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label"><strong>Tổng tiền:</strong></label>
+                        <div class="form-control-plaintext text-success fw-bold">
+                            @FormatPrice(Model.TotalAmount) VNĐ
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="paymentStatus" class="form-label"><strong>Trạng thái thanh toán:</strong></label>
+                        <select name="paymentStatus" id="paymentStatus" class="form-select">
+                            <option value="Pending" selected="@(Model.PaymentStatus == "Pending")">Chưa thanh toán</option>
+                            <option value="Paid" selected="@(Model.PaymentStatus == "Paid")">Đã thanh toán</option>
+                            <option value="Cancelled" selected="@(Model.PaymentStatus == "Cancelled")">Hủy vé</option>
+                        </select>
+                        <small class="form-text text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <strong>Lưu ý:</strong> Khi chọn "Đã thanh toán", ghế đã chọn sẽ được đánh dấu "Đã bán". Khi chọn "Hủy vé", ghế đã chọn sẽ được trả về trạng thái "Còn trống".
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label"><strong>Ghi chú:</strong></label>
+                        <textarea name="notes" id="notes" class="form-control" rows="3">@Model.Notes</textarea>
+                    </div>
+
+                    <input type="hidden" name="seatIds" id="editSeatIdsInput" value="@string.Join(",", currentSeatIds)" />
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-2"></i>Cập nhật
+                        </button>
+                        <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">
+                            <i class="bi bi-x-circle me-2"></i>Hủy
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Sơ đồ ghế để sửa (nếu có) -->
+        @if (Model.Trip?.Bus != null && allSeats.Any() && ((Model.Trip.Bus.BusType == "Ghế ngồi" && (Model.Trip.Bus.SeatCount == 16 || Model.Trip.Bus.SeatCount == 19 || Model.Trip.Bus.SeatCount == 29 || Model.Trip.Bus.SeatCount == 45)) || (Model.Trip.Bus.BusType == "Giường nằm" && Model.Trip.Bus.SeatCount == 45) || (Model.Trip.Bus.BusType == "Limousine" && Model.Trip.Bus.SeatCount == 19)))
+        {
+            <div class="card shadow-sm">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-grid-3x3-gap me-2"></i>Sửa ghế đã chọn</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        <strong>Lưu ý:</strong> Chọn lại ghế sẽ thay thế toàn bộ ghế hiện tại. Ghế cũ sẽ được trả lại trạng thái "Còn trống".
+                    </div>
+                    <div class="mb-3 text-center">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <span class="badge bg-primary me-1">Xanh</span> Còn trống
+                            <span class="badge bg-secondary me-1 ms-2">Xám</span> Không bán
+                            <span class="badge bg-danger me-1 ms-2">Đỏ</span> Đã bán
+                            <span class="badge bg-success me-1 ms-2">Xanh lá</span> Ghế hiện tại của booking này
+                        </small>
+                    </div>
+                    <div class="d-flex justify-content-center mb-3">
+                        <div id="seat-map-edit" class="seat-map-container"></div>
+                    </div>
+                    <div class="alert alert-info mb-3">
+                        <strong>Ghế đã chọn:</strong> <span id="selectedSeatsDisplay">@string.Join(", ", Model.BookingSeats.Select(bs => bs.SeatCode))</span>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        .seat-map-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+    </style>
+
+    @{
+        if (Model.Trip?.Bus != null && allSeats.Any() && ((Model.Trip.Bus.BusType == "Ghế ngồi" && (Model.Trip.Bus.SeatCount == 16 || Model.Trip.Bus.SeatCount == 19 || Model.Trip.Bus.SeatCount == 29 || Model.Trip.Bus.SeatCount == 45)) || (Model.Trip.Bus.BusType == "Giường nằm" && Model.Trip.Bus.SeatCount == 45) || (Model.Trip.Bus.BusType == "Limousine" && Model.Trip.Bus.SeatCount == 19)))
+        {
+            var seatMapJson = new System.Collections.Generic.Dictionary<string, object>();
+            
+            foreach (var seat in allSeats)
+            {
+                seatMapJson[seat.SeatCode] = new { Id = seat.Id, SeatCode = seat.SeatCode, Status = seat.Status };
+            }
+            
+            var seatMapJsonString = System.Text.Json.JsonSerializer.Serialize(seatMapJson);
+
+    <script id="seat-map-edit-data" 
+            type="application/json" 
+            data-trip-price="@Model.PricePerTicket" 
+            data-seat-count="@Model.Trip.Bus.SeatCount"
+            data-bus-type="@Model.Trip.Bus.BusType">@Html.Raw(seatMapJsonString)</script>
+    <script src="~/js/trip-seat-map.js"></script>
+    <script>
+        // Logic cho sơ đồ ghế trong Edit
+        document.addEventListener('DOMContentLoaded', function() {
+            const seatMapEdit = document.getElementById('seat-map-edit');
+            if (!seatMapEdit) return;
+
+            const seatMapDataElement = document.getElementById('seat-map-edit-data');
+            if (!seatMapDataElement) return;
+
+            const seatMapData = JSON.parse(seatMapDataElement.textContent);
+            const seatCount = parseInt(seatMapDataElement.dataset.seatCount);
+            const busType = seatMapDataElement.dataset.busType;
+            const editSelectedSeats = [];
+            const currentSeatIds = [@string.Join(",", currentSeatIds)];
+
+            // Load ghế hiện tại
+            currentSeatIds.forEach(seatId => {
+                const seat = Object.values(seatMapData).find(s => s.Id === seatId);
+                if (seat) {
+                    editSelectedSeats.push({ id: seat.Id, code: seat.SeatCode });
+                }
+            });
+
+            // Render sơ đồ ghế
+            function renderSeatMap() {
+                seatMapEdit.innerHTML = '';
+                
+                if (busType === "Ghế ngồi" && seatCount === 16) {
+                    renderChair16();
+                } else if (busType === "Ghế ngồi" && seatCount === 19) {
+                    renderChair19();
+                } else if (busType === "Ghế ngồi" && seatCount == 29) {
+                    renderChair29();
+                } else if (busType === "Ghế ngồi" && seatCount === 45) {
+                    renderChair45();
+                } else if (busType === "Giường nằm" && seatCount === 45) {
+                    renderSleeper45();
+                } else if (busType === "Limousine" && seatCount === 19) {
+                    renderLimo19();
+                }
+
+                // Highlight ghế hiện tại
+                setTimeout(() => {
+                    editSelectedSeats.forEach(seat => {
+                        const btn = document.querySelector(`[data-seat-id="${seat.id}"]`);
+                        if (btn) {
+                            btn.classList.remove('btn-danger', 'btn-outline-primary', 'btn-secondary');
+                            btn.classList.add('btn-success');
+                            btn.style.transform = "scale(1.05)";
+                            btn.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+                        }
+                    });
+                }, 500);
+            }
+
+            // Render functions (tương tự trip-seat-map.js)
+            function renderChair16() {
+                const layout = [
+                    ["A1", "A2", null, "A3", "A4"],
+                    ["A5", "A6", null, "A7", "A8"],
+                    ["A9", "A10", null, "A11", "A12"],
+                    ["A13", "A14", null, "A15", "A16"]
+                ];
+                renderLayout(layout);
+            }
+
+            function renderChair19() {
+                const layout = [
+                    ["A1", "A2", null, "A3", "A4"],
+                    ["A5", "A6", null, "A7", "A8"],
+                    ["A9", "A10", null, "A11", "A12"],
+                    ["A13", "A14", null, "A15", "A16"],
+                    ["A17", "A18", null, "A19", null]
+                ];
+                renderLayout(layout);
+            }
+
+            function renderChair29() {
+                const layout = [
+                    ["A1"],
+                    ["A2", "A3", null, "A4", "A5"],
+                    ["A6", "A7", null, "A8", "A9"],
+                    ["A10", "A11", null, "A12", "A13"],
+                    ["A14", "A15", null, "A16", "A17"],
+                    ["A18", "A19", null, "A20", "A21"],
+                    ["A22", "A23", null, "A24", "A25"],
+                    ["A26", "A27", null, "A28", "A29"]
+                ];
+                renderLayout(layout);
+            }
+
+            function renderChair45() {
+                const layout = [];
+                for (let i = 1; i <= 45; i++) {
+                    const row = Math.floor((i - 1) / 5);
+                    if (!layout[row]) layout[row] = [];
+                    layout[row].push(`A${i}`);
+                    if (layout[row].length === 2) {
+                        layout[row].push(null);
+                    }
+                }
+                renderLayout(layout);
+            }
+
+            function renderSleeper45() {
+                const layout = [];
+                for (let i = 1; i <= 45; i++) {
+                    const row = Math.floor((i - 1) / 3);
+                    if (!layout[row]) layout[row] = [];
+                    layout[row].push(`A${i}`);
+                }
+                renderLayout(layout);
+            }
+
+            function renderLimo19() {
+                // Layout: A1-A18 (6 hàng x 3 ghế hành khách, không bao gồm ghế tài xế)
+                const layout = [
+                    ["A1", "A2", null, "A3"],
+                    ["A4", "A5", null, "A6"],
+                    ["A7", "A8", null, "A9"],
+                    ["A10", "A11", null, "A12"],
+                    ["A13", "A14", null, "A15"],
+                    ["A16", "A17", null, "A18"]
+                ];
+                renderLayout(layout);
+            }
+
+            function renderLayout(layout) {
+                // Header với thanh màn hình/lái xe
+                const headerDiv = document.createElement('div');
+                headerDiv.className = 'text-center mb-3';
+                let titleText = '';
+                if (busType === "Ghế ngồi" && seatCount === 29) {
+                    titleText = 'Sơ đồ xe ghế ngồi 29 chỗ';
+                } else if (busType === "Limousine" && seatCount === 19) {
+                    titleText = 'Sơ đồ xe Limousine';
+                } else if (busType === "Giường nằm" && seatCount === 45) {
+                    titleText = 'Sơ đồ xe giường nằm 45 chỗ';
+                } else if (busType === "Ghế ngồi") {
+                    titleText = `Sơ đồ xe ghế ngồi ${seatCount} chỗ`;
+                }
+                
+                headerDiv.innerHTML = `
+                    <div class="d-flex justify-content-center align-items-center mb-1">
+                        <div class="bg-secondary" style="width: 55%; height: 5px; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);"></div>
+                    </div>
+                    <small class="text-muted fw-semibold" style="font-size: 0.75rem;">
+                        🖥 Màn hình / Lái xe
+                    </small>
+                    ${titleText ? `<div class="mt-1"><strong class="text-primary">${titleText}</strong></div>` : ''}
+                `;
+                seatMapEdit.appendChild(headerDiv);
+
+                layout.forEach((row, rowIndex) => {
+                    const rowDiv = document.createElement('div');
+                    rowDiv.className = 'd-flex justify-content-center align-items-center mb-2';
+                    rowDiv.style.gap = '6px';
+                    
+                    row.forEach(seatCode => {
+                        if (seatCode === null) {
+                            // Lối đi hoặc ô trống
+                            const aisle = document.createElement('div');
+                            aisle.style.width = '54px';
+                            aisle.style.height = '38px';
+                            rowDiv.appendChild(aisle);
+                        } else {
+                            const seat = seatMapData[seatCode];
+                            if (seat) {
+                                const btn = document.createElement('button');
+                                btn.type = 'button';
+                                btn.className = 'btn btn-sm seat-btn';
+                                btn.textContent = seatCode;
+                                btn.dataset.seatId = seat.Id;
+                                btn.dataset.seatCode = seatCode;
+                                btn.style.width = '54px';
+                                btn.style.height = '38px';
+                                btn.style.textAlign = 'center';
+                                btn.style.padding = '0.25rem 0';
+                                btn.style.fontSize = '0.75rem';
+                                btn.style.fontWeight = '500';
+                                btn.style.transition = 'all 0.2s ease';
+                                btn.style.borderRadius = '6px';
+                                btn.style.margin = '0';
+                                
+                                const isCurrent = editSelectedSeats.some(s => s.id === seat.Id);
+                                
+                                if (isCurrent) {
+                                    btn.classList.add('btn-success');
+                                    btn.style.transform = "scale(1.05)";
+                                    btn.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+                                } else if (seat.Status === "Sold" && !isCurrent) {
+                                    btn.classList.add('btn-danger');
+                                    btn.disabled = true;
+                                } else if (seat.Status === "NotForSale") {
+                                    btn.classList.add('btn-secondary');
+                                    btn.disabled = true;
+                                } else {
+                                    btn.classList.add('btn-outline-primary');
+                                }
+                                
+                                btn.addEventListener('click', function() {
+                                    if (seat.Status === "Sold" && !isCurrent) return;
+                                    if (seat.Status === "NotForSale") return;
+                                    
+                                    const index = editSelectedSeats.findIndex(s => s.id === seat.Id);
+                                    if (index >= 0) {
+                                        editSelectedSeats.splice(index, 1);
+                                        btn.classList.remove('btn-success');
+                                        btn.classList.add('btn-outline-primary');
+                                        btn.style.transform = '';
+                                        btn.style.boxShadow = '';
+                                    } else {
+                                        editSelectedSeats.push({ id: seat.Id, code: seatCode });
+                                        btn.classList.remove('btn-outline-primary');
+                                        btn.classList.add('btn-success');
+                                        btn.style.transform = "scale(1.05)";
+                                        btn.style.boxShadow = "0 2px 4px rgba(0,0,0,0.2)";
+                                    }
+                                    
+                                    updateSeatIdsInput();
+                                    updateSelectedSeatsDisplay();
+                                });
+                                
+                                rowDiv.appendChild(btn);
+                            }
+                        }
+                    });
+                    
+                    seatMapEdit.appendChild(rowDiv);
+                });
+            }
+
+            function updateSeatIdsInput() {
+                const input = document.getElementById('editSeatIdsInput');
+                if (input) {
+                    input.value = editSelectedSeats.map(s => s.id).join(',');
+                }
+            }
+
+            function updateSelectedSeatsDisplay() {
+                const display = document.getElementById('selectedSeatsDisplay');
+                if (display) {
+                    display.textContent = editSelectedSeats.map(s => s.code).join(', ') || 'Chưa chọn ghế';
+                }
+            }
+
+            // Cập nhật form submit để bao gồm seatIds
+            const form = document.getElementById('editBookingForm');
+            if (form) {
+                form.addEventListener('submit', function() {
+                    updateSeatIdsInput();
+                });
+            }
+
+            renderSeatMap();
+        });
+    </script>
+        }
+    }
+}

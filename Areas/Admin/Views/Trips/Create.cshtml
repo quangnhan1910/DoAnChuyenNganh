@@ -1,0 +1,447 @@
+@model QNTBus_Web.Models.Trip
+@{
+    ViewData["Title"] = "Thêm chuyến xe";
+    var routes = ViewBag.RouteId as SelectList ?? new SelectList(new List<QNTBus_Web.Models.Route>(), "Id", "DisplayName");
+    var buses = ViewBag.BusId as SelectList ?? new SelectList(new List<QNTBus_Web.Models.Bus>(), "Id", "PlateNumber");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-plus-circle me-2"></i>Thêm chuyến xe mới</h2>
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="RouteId" class="form-label"></label>
+                    <select asp-for="RouteId" asp-items="routes" class="form-select">
+                        <option value="">-- Chọn tuyến xe --</option>
+                    </select>
+                    <span asp-validation-for="RouteId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="BusId" class="form-label">
+                        <i class="bi bi-bus-front me-1 text-primary"></i>Xe chạy
+                    </label>
+                    <select asp-for="BusId" id="busId" asp-items="buses" class="form-select">
+                        <option value="">-- Chọn xe --</option>
+                    </select>
+                    <span asp-validation-for="BusId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row mb-3" id="busInfoRow" style="display: none;">
+                <div class="col-md-12">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-info-circle me-2 text-info"></i>Thông tin xe đã chọn
+                            </h6>
+                            <div id="busInfo" class="d-flex flex-column gap-2">
+                                <!-- Thông tin xe sẽ được hiển thị ở đây -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">
+                        <i class="bi bi-calendar-event me-1 text-primary"></i>Ngày đi
+                    </label>
+                    <input name="departureDate" class="form-control" type="date" value="@Model.DepartureDate.ToString("yyyy-MM-dd")" required />
+                    <span class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">
+                        <i class="bi bi-clock me-1 text-danger"></i>Giờ khởi hành
+                    </label>
+                    <input name="departureTime" class="form-control" type="time" value="@Model.DepartureTimeOnly.ToString(@"hh\:mm")" required />
+                    <span class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">
+                        <i class="bi bi-calendar-check me-1 text-success"></i>Ngày đến
+                    </label>
+                    <input name="arrivalDate" class="form-control" type="date" value="@(Model.ArrivalDate?.ToString("yyyy-MM-dd") ?? "")" />
+                    <small class="form-text text-muted">Ngày đến dự kiến</small>
+                    <span class="text-danger"></span>
+                </div>
+
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">
+                        <i class="bi bi-clock-history me-1 text-info"></i>Giờ đến dự kiến
+                    </label>
+                    <input name="arrivalTime" class="form-control" type="time" value="@(Model.ArrivalTimeOnly?.ToString(@"hh\:mm") ?? "")" />
+                    <small class="form-text text-muted">Giờ đến dự kiến</small>
+                    <span class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Price" class="form-label">
+                        <i class="bi bi-currency-dollar me-1 text-warning"></i>Giá vé bán
+                    </label>
+                    <div class="input-group">
+                        <input asp-for="Price" class="form-control" type="number" step="1000" placeholder="VD: 500000" />
+                        <span class="input-group-text">VNĐ</span>
+                    </div>
+                    <small class="form-text text-muted">Giá vé bán cho chuyến này</small>
+                    <span asp-validation-for="Price" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Status" class="form-label">
+                        <i class="bi bi-info-circle me-1 text-info"></i>Trạng thái
+                    </label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="MoBan">Mở bán</option>
+                        <option value="DaChay">Đã chạy</option>
+                        <option value="Huy">Hủy</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label class="form-label">
+                        <i class="bi bi-toggle-on me-1 text-success"></i>Đang hoạt động
+                    </label>
+                    <div class="form-check form-switch mt-2">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                        <label asp-for="IsActive" class="form-check-label">
+                            Chuyến xe này đang hoạt động
+                        </label>
+                    </div>
+                    <small class="form-text text-muted">Chỉ chuyến đang hoạt động mới hiển thị cho khách hàng</small>
+                </div>
+            </div>
+
+            <hr class="my-4 border-2" />
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="DepartureStationId" class="form-label">
+                        <i class="bi bi-building me-1 text-primary"></i>Bến xe đi
+                    </label>
+                    <select asp-for="DepartureStationId" id="departureStationId" asp-items="ViewBag.DepartureStationId" class="form-select">
+                        <option value="">-- Chọn bến xe đi (tùy chọn) --</option>
+                    </select>
+                    <small class="form-text text-muted">Chọn bến xe điểm đón</small>
+                    <span asp-validation-for="DepartureStationId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ArrivalStationId" class="form-label">
+                        <i class="bi bi-building me-1 text-success"></i>Bến xe đến
+                    </label>
+                    <select asp-for="ArrivalStationId" id="arrivalStationId" asp-items="ViewBag.ArrivalStationId" class="form-select">
+                        <option value="">-- Chọn bến xe đến (tùy chọn) --</option>
+                    </select>
+                    <small class="form-text text-muted">Chọn bến xe điểm trả</small>
+                    <span asp-validation-for="ArrivalStationId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row mb-3" id="stationInfoRow" style="display: none;">
+                <div class="col-md-6">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-info-circle me-2 text-info"></i>Thông tin bến xe đi
+                            </h6>
+                            <div id="departureStationInfo">
+                                <!-- Thông tin bến xe đi sẽ được hiển thị ở đây -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6" id="arrivalStationInfoRow" style="display: none;">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-info-circle me-2 text-info"></i>Thông tin bến xe đến
+                            </h6>
+                            <div id="arrivalStationInfo">
+                                <!-- Thông tin bến xe đến sẽ được hiển thị ở đây -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="my-4 border-2" />
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="DriverId" class="form-label">
+                        <i class="bi bi-person-badge me-1 text-primary"></i>Tài xế
+                    </label>
+                    <select asp-for="DriverId" id="driverId" asp-items="ViewBag.DriverId" class="form-select">
+                        <option value="">-- Chọn tài xế (tùy chọn) --</option>
+                    </select>
+                    <small class="form-text text-muted">Chọn tài xế cho chuyến này</small>
+                    <span asp-validation-for="DriverId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="AssistantId" class="form-label">
+                        <i class="bi bi-person me-1 text-success"></i>Phụ xe
+                    </label>
+                    <select asp-for="AssistantId" id="assistantId" asp-items="ViewBag.AssistantId" class="form-select">
+                        <option value="">-- Chọn phụ xe (tùy chọn) --</option>
+                    </select>
+                    <small class="form-text text-muted">Chọn phụ xe cho chuyến này</small>
+                    <span asp-validation-for="AssistantId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row mb-3" id="driverInfoRow" style="display: none;">
+                <div class="col-md-6">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-info-circle me-2 text-info"></i>Thông tin tài xế
+                            </h6>
+                            <div id="driverInfo">
+                                <!-- Thông tin tài xế sẽ được hiển thị ở đây -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6" id="assistantInfoRow" style="display: none;">
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="bi bi-info-circle me-2 text-info"></i>Thông tin phụ xe
+                            </h6>
+                            <div id="assistantInfo">
+                                <!-- Thông tin phụ xe sẽ được hiển thị ở đây -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label asp-for="Notes" class="form-label">
+                        <i class="bi bi-sticky me-1 text-secondary"></i>Ghi chú
+                    </label>
+                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Nhập ghi chú về chuyến xe (nếu có)"></textarea>
+                    <small class="form-text text-muted">Ghi chú thêm về chuyến xe này</small>
+                    <span asp-validation-for="Notes" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>Lưu
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var busSelect = document.getElementById('busId');
+            var busInfoRow = document.getElementById('busInfoRow');
+            var busInfoDiv = document.getElementById('busInfo');
+            
+            // Hiển thị thông tin xe khi chọn
+            if (busSelect) {
+                busSelect.addEventListener('change', function() {
+                    var busId = this.value;
+                    
+                    if (busId && busId !== '') {
+                        fetch('@Url.Action("GetBusInfo", "Buses", new { area = "Admin" })?id=' + busId)
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data) {
+                                    var html = '<div class="d-flex flex-column gap-2">';
+                                    html += '<div><i class="bi bi-123 me-1 text-primary"></i><strong>Biển số:</strong> <span class="badge bg-primary">' + data.plateNumber + '</span></div>';
+                                    html += '<div><i class="bi bi-truck me-1 text-info"></i><strong>Loại xe:</strong> ' + (data.busType || '-') + '</div>';
+                                    html += '<div><i class="bi bi-people me-1 text-success"></i><strong>Số ghế:</strong> <span class="badge bg-success">' + data.seatCount + '</span></div>';
+                                    html += '</div>';
+                                    busInfoDiv.innerHTML = html;
+                                    busInfoRow.style.display = 'block';
+                                } else {
+                                    busInfoRow.style.display = 'none';
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                busInfoRow.style.display = 'none';
+                            });
+                    } else {
+                        busInfoRow.style.display = 'none';
+                    }
+                });
+            }
+
+            var departureStationSelect = document.getElementById('departureStationId');
+            var arrivalStationSelect = document.getElementById('arrivalStationId');
+            var stationInfoRow = document.getElementById('stationInfoRow');
+            var arrivalStationInfoRow = document.getElementById('arrivalStationInfoRow');
+            var departureStationInfoDiv = document.getElementById('departureStationInfo');
+            var arrivalStationInfoDiv = document.getElementById('arrivalStationInfo');
+
+            // Hiển thị thông tin bến xe đi khi chọn
+            if (departureStationSelect) {
+                departureStationSelect.addEventListener('change', function() {
+                    var stationId = this.value;
+                    
+                    if (stationId && stationId !== '') {
+                        fetch('@Url.Action("GetStationInfo", "BusStations", new { area = "Admin" })?id=' + stationId)
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data) {
+                                    var html = '<div class="d-flex flex-column gap-2">';
+                                    html += '<div><i class="bi bi-building me-1 text-primary"></i><strong>Tên điểm đón:</strong> ' + data.name + '</div>';
+                                    html += '<div><i class="bi bi-geo-alt me-1 text-info"></i><strong>Địa chỉ điểm đón:</strong> ' + data.address + '</div>';
+                                    html += '</div>';
+                                    departureStationInfoDiv.innerHTML = html;
+                                    stationInfoRow.style.display = 'block';
+                                } else {
+                                    stationInfoRow.style.display = 'none';
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                stationInfoRow.style.display = 'none';
+                            });
+                    } else {
+                        stationInfoRow.style.display = 'none';
+                    }
+                });
+            }
+
+            // Hiển thị thông tin bến xe đến khi chọn
+            if (arrivalStationSelect) {
+                arrivalStationSelect.addEventListener('change', function() {
+                    var stationId = this.value;
+                    
+                    if (stationId && stationId !== '') {
+                        fetch('@Url.Action("GetStationInfo", "BusStations", new { area = "Admin" })?id=' + stationId)
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data) {
+                                    var html = '<div class="d-flex flex-column gap-2">';
+                                    html += '<div><i class="bi bi-building me-1 text-success"></i><strong>Tên điểm trả:</strong> ' + (data.arrivalName || '-') + '</div>';
+                                    html += '<div><i class="bi bi-geo-alt me-1 text-info"></i><strong>Địa chỉ điểm trả:</strong> ' + (data.arrivalAddress || '-') + '</div>';
+                                    html += '</div>';
+                                    arrivalStationInfoDiv.innerHTML = html;
+                                    arrivalStationInfoRow.style.display = 'block';
+                                    stationInfoRow.style.display = 'block';
+                                } else {
+                                    arrivalStationInfoRow.style.display = 'none';
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                arrivalStationInfoRow.style.display = 'none';
+                            });
+                    } else {
+                        arrivalStationInfoRow.style.display = 'none';
+                        // Nếu không có bến xe đến và không có bến xe đi thì ẩn cả row
+                        if (!departureStationSelect || !departureStationSelect.value) {
+                            stationInfoRow.style.display = 'none';
+                        }
+                    }
+                });
+            }
+
+            var driverSelect = document.getElementById('driverId');
+            var assistantSelect = document.getElementById('assistantId');
+            var driverInfoRow = document.getElementById('driverInfoRow');
+            var assistantInfoRow = document.getElementById('assistantInfoRow');
+            var driverInfoDiv = document.getElementById('driverInfo');
+            var assistantInfoDiv = document.getElementById('assistantInfo');
+
+            // Hiển thị thông tin tài xế khi chọn
+            if (driverSelect) {
+                driverSelect.addEventListener('change', function() {
+                    var driverId = this.value;
+                    
+                    if (driverId && driverId !== '') {
+                        fetch('@Url.Action("GetDriverInfo", "Drivers", new { area = "Admin" })?id=' + driverId)
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data) {
+                                    var html = '<div class="d-flex flex-column gap-2">';
+                                    html += '<div><i class="bi bi-person me-1 text-primary"></i><strong>Họ tên:</strong> ' + data.fullName + '</div>';
+                                    html += '<div><i class="bi bi-telephone me-1 text-success"></i><strong>SĐT:</strong> ' + data.phoneNumber + '</div>';
+                                    html += '<div><i class="bi bi-geo-alt me-1 text-info"></i><strong>Địa chỉ:</strong> ' + data.address + '</div>';
+                                    html += '</div>';
+                                    driverInfoDiv.innerHTML = html;
+                                    driverInfoRow.style.display = 'block';
+                                } else {
+                                    driverInfoRow.style.display = 'none';
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                driverInfoRow.style.display = 'none';
+                            });
+                    } else {
+                        driverInfoRow.style.display = 'none';
+                    }
+                });
+            }
+
+            // Hiển thị thông tin phụ xe khi chọn
+            if (assistantSelect) {
+                assistantSelect.addEventListener('change', function() {
+                    var assistantId = this.value;
+                    
+                    if (assistantId && assistantId !== '') {
+                        fetch('@Url.Action("GetDriverInfo", "Drivers", new { area = "Admin" })?id=' + assistantId)
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data) {
+                                    var html = '<div class="d-flex flex-column gap-2">';
+                                    html += '<div><i class="bi bi-person me-1 text-primary"></i><strong>Họ tên:</strong> ' + data.fullName + '</div>';
+                                    html += '<div><i class="bi bi-telephone me-1 text-success"></i><strong>SĐT:</strong> ' + data.phoneNumber + '</div>';
+                                    html += '<div><i class="bi bi-geo-alt me-1 text-info"></i><strong>Địa chỉ:</strong> ' + data.address + '</div>';
+                                    html += '</div>';
+                                    assistantInfoDiv.innerHTML = html;
+                                    assistantInfoRow.style.display = 'block';
+                                    driverInfoRow.style.display = 'block';
+                                } else {
+                                    assistantInfoRow.style.display = 'none';
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                assistantInfoRow.style.display = 'none';
+                            });
+                    } else {
+                        assistantInfoRow.style.display = 'none';
+                        // Nếu không có phụ xe và không có tài xế thì ẩn cả row
+                        if (!driverSelect || !driverSelect.value) {
+                            driverInfoRow.style.display = 'none';
+                        }
+                    }
+                });
+            }
+        });
+    </script>
+}
+

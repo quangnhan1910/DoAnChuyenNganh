@@ -1,0 +1,81 @@
+@model QNTBus_Web.Models.Driver
+@{
+    ViewData["Title"] = "Thêm tài xế";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-plus-circle me-2"></i>Thêm tài xế mới</h2>
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form asp-action="Create" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="FullName" class="form-label">
+                        <i class="bi bi-person me-1 text-primary"></i>Họ và tên
+                    </label>
+                    <input asp-for="FullName" class="form-control" placeholder="VD: Nguyễn Văn A" />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="PhoneNumber" class="form-label">
+                        <i class="bi bi-telephone me-1 text-success"></i>Số điện thoại
+                    </label>
+                    <input asp-for="PhoneNumber" class="form-control" placeholder="VD: 0901234567" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Address" class="form-label">
+                        <i class="bi bi-geo-alt me-1 text-secondary"></i>Địa chỉ
+                    </label>
+                    <input asp-for="Address" class="form-control" placeholder="VD: 123 Đường ABC, Quận XYZ, TP.HCM" />
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Status" class="form-label">
+                        <i class="bi bi-info-circle me-1 text-warning"></i>Trạng thái
+                    </label>
+                    <select asp-for="Status" class="form-select">
+                        <option value="Hoạt động">Hoạt động</option>
+                        <option value="Nghỉ phép">Nghỉ phép</option>
+                        <option value="Nghỉ việc">Nghỉ việc</option>
+                    </select>
+                    <span asp-validation-for="Status" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label asp-for="Notes" class="form-label">
+                        <i class="bi bi-sticky me-1 text-secondary"></i>Ghi chú
+                    </label>
+                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Ghi chú về tài xế (nếu có)"></textarea>
+                    <span asp-validation-for="Notes" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle me-1"></i>Lưu
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+

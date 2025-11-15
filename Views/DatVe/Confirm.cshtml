@@ -1,0 +1,46 @@
+@{
+    ViewData["Title"] = "Xác nhận đặt vé";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-sm">
+                <div class="card-body text-center p-5">
+                    <i class="bi bi-check-circle-fill text-success" style="font-size: 4rem;"></i>
+                    <h2 class="card-title mt-3 mb-4">Xác nhận đặt vé</h2>
+                    
+                    @if (ViewBag.Message != null)
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-info-circle"></i> @ViewBag.Message
+                        </div>
+                        
+                        <p class="text-muted">Cảm ơn bạn đã đặt vé!</p>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <a asp-controller="DonHang" asp-action="Index" class="btn btn-primary">
+                                <i class="bi bi-list-check"></i> Xem đơn hàng của tôi
+                            </a>
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                                <i class="bi bi-house"></i> Về trang chủ
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> Không có dữ liệu đặt vé.
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <a asp-action="Index" class="btn btn-primary">
+                                <i class="bi bi-ticket"></i> Đặt vé mới
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,55 @@
+@model QNTBus_Web.Models.Bus
+@{
+    ViewData["Title"] = "Xóa xe";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-exclamation-triangle me-2 text-danger"></i>Xóa xe</h2>
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại
+    </a>
+</div>
+
+<div class="card border-danger">
+    <div class="card-header bg-danger text-white">
+        <h5 class="mb-0">Xác nhận xóa</h5>
+    </div>
+    <div class="card-body">
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            Bạn có chắc chắn muốn xóa xe này? Hành động này không thể hoàn tác.
+        </div>
+
+        <dl class="row">
+            <dt class="col-sm-3">ID:</dt>
+            <dd class="col-sm-9">@Model.Id</dd>
+
+            <dt class="col-sm-3">Biển số xe:</dt>
+            <dd class="col-sm-9"><strong>@Model.PlateNumber</strong></dd>
+
+            <dt class="col-sm-3">Loại xe:</dt>
+            <dd class="col-sm-9">@(Model.BusType ?? "-")</dd>
+
+            <dt class="col-sm-3">Số ghế:</dt>
+            <dd class="col-sm-9">@Model.SeatCount</dd>
+
+            <dt class="col-sm-3">Trạng thái:</dt>
+            <dd class="col-sm-9">
+                <span class="badge bg-@(Model.Status == "Hoạt động" ? "success" : Model.Status == "Bảo trì" ? "warning" : "secondary")">
+                    @(Model.Status ?? "-")
+                </span>
+            </dd>
+        </dl>
+
+        <form asp-action="Delete" method="post" class="mt-4">
+            <input type="hidden" asp-for="Id" />
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-trash me-1"></i>Xác nhận xóa
+                </button>
+                <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+            </div>
+        </form>
+    </div>
+</div>
+

@@ -1,0 +1,304 @@
+@{
+    ViewData["Title"] = "Đặt vé xe";
+    var provinces = ViewBag.Provinces as Microsoft.AspNetCore.Mvc.Rendering.SelectList ?? new Microsoft.AspNetCore.Mvc.Rendering.SelectList(new List<string>());
+    var trips = ViewBag.Trips as List<QNTBus_Web.Models.Trip> ?? new List<QNTBus_Web.Models.Trip>();
+    
+    // Helper function để format giá tiền VNĐ
+    string FormatPrice(decimal? price)
+    {
+        if (!price.HasValue) return "-";
+        var value = (long)price.Value;
+        return value.ToString("N0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", ".");
+    }
+}
+
+<div class="container my-5">
+    <!-- Form tìm kiếm chuyến - Đẩy lên đầu trang -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h3 class="card-title mb-4 text-primary">
+                        <i class="bi bi-search me-2"></i>Tìm kiếm chuyến
+                    </h3>
+                    
+                    <form asp-action="Index" method="post" id="searchForm">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-secondary">Từ</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-geo-alt"></i></span>
+                                    <select name="fromLocation" id="fromLocation" class="form-select" required>
+                                        <option value="">-- Chọn điểm đi --</option>
+                                        @foreach (var province in provinces)
+                                        {
+                                            if (province.Text == "Sài Gòn")
+                                            {
+                                                <option value="@province.Text" selected>@province.Text</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@province.Text">@province.Text</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold text-secondary">Đến</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-geo"></i></span>
+                                    <select name="toLocation" id="toLocation" class="form-select" required>
+                                        <option value="">-- Chọn điểm đến --</option>
+                                        @foreach (var province in provinces)
+                                        {
+                                            <option value="@province.Text">@province.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold text-secondary">Ngày</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light"><i class="bi bi-calendar-event"></i></span>
+                                    <input type="date" name="travelDate" id="travelDate" class="form-control" 
+                                           value="@DateTime.Today.ToString("yyyy-MM-dd")" 
+                                           min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-1 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-bus-front me-1"></i> Tìm
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Danh sách tất cả chuyến xe - Đồng bộ với trang Kết quả tìm kiếm -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-center">
+                <i class="bi bi-list-ul me-2 text-primary"></i>Tất cả chuyến xe
+            </h2>
+            <p class="text-center text-muted">
+                <span class="badge bg-primary fs-6">@trips.Count chuyến</span>
+            </p>
+        </div>
+    </div>
+
+    @if (trips.Any())
+    {
+        <div class="row g-4">
+            @foreach (var trip in trips)
+            {
+                var firstImage = trip.Bus?.ImageList != null && trip.Bus.ImageList.Any() 
+                    ? trip.Bus.ImageList.First() 
+                    : trip.Bus?.ImagePath;
+
+                <div class="col-md-6 col-lg-4">
+                    <div class="card shadow-sm h-100">
+                        @if (!string.IsNullOrEmpty(firstImage))
+                        {
+                            <img src="@firstImage" class="card-img-top" style="height: 200px; object-fit: cover; cursor: pointer;" 
+                                 alt="Hình ảnh xe" onclick="location.href='@Url.Action("Details", "Trips", new { id = trip.Id })'" />
+                        }
+                        else
+                        {
+                            <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                                <i class="bi bi-bus-front fs-1 text-muted"></i>
+                            </div>
+                        }
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <i class="bi bi-calendar-event me-2 text-primary"></i>
+                                @trip.DepartureTime.ToString("HH:mm")
+                            </h5>
+                            <p class="card-text mb-2">
+                                <small class="text-muted">
+                                    <i class="bi bi-geo-alt-fill me-1"></i>@trip.Route?.FromLocation<br/>
+                                    <i class="bi bi-geo-alt me-1"></i>@trip.Route?.ToLocation
+                                </small>
+                            </p>
+                            @if (trip.Bus != null)
+                            {
+                                <p class="mb-2">
+                                    <span class="badge bg-info">@trip.Bus.BusType</span>
+                                    <span class="badge bg-secondary">@trip.Bus.SeatCount ghế</span>
+                                </p>
+                            }
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="text-success mb-0">
+                                    @FormatPrice(trip.Price) VNĐ
+                                </h5>
+                                <a href="@Url.Action("Details", "Trips", new { id = trip.Id })" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-eye me-1"></i>Chi tiết
+                                </a>
+                            </div>
+                        </div>
+                        @if (trip.Bus != null && trip.Bus.ImageList != null && trip.Bus.ImageList.Count > 1)
+                        {
+                            <div class="card-footer bg-light">
+                                <small class="text-muted">
+                                    <i class="bi bi-images me-1"></i>
+                                    <a href="@Url.Action("Details", "Trips", new { id = trip.Id })" class="text-decoration-none">
+                                        Xem thêm @(trip.Bus.ImageList.Count - 1) hình ảnh và tiện ích
+                                    </a>
+                                </small>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning text-center">
+            <i class="bi bi-exclamation-triangle me-2"></i>
+            Chưa có chuyến xe nào đang mở bán.
+        </div>
+        <div class="text-center">
+            <a href="@Url.Action("Index", "Home")" class="btn btn-primary">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại trang chủ
+            </a>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <!-- Select2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+    <style>
+        /* Tùy chỉnh Select2 để phù hợp với input-group */
+        .input-group .select2-container {
+            flex: 1 1 auto;
+            width: 1% !important;
+        }
+        .input-group .select2-selection {
+            border: none;
+            height: calc(1.5em + 0.75rem + 2px);
+            border-radius: 0;
+        }
+        .select2-container--bootstrap-5 .select2-selection {
+            border: 1px solid #ced4da;
+        }
+        .select2-container--bootstrap-5.select2-container--focus .select2-selection,
+        .select2-container--bootstrap-5.select2-container--open .select2-selection {
+            border-color: #86b7fe;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+    </style>
+    
+    <!-- Select2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            // Khởi tạo Select2 cho dropdown "Từ"
+            $('#fromLocation').select2({
+                theme: 'bootstrap-5',
+                placeholder: '-- Chọn điểm đi --',
+                allowClear: true,
+                language: {
+                    noResults: function() {
+                        return "Không tìm thấy kết quả";
+                    },
+                    searching: function() {
+                        return "Đang tìm kiếm...";
+                    }
+                },
+                // Tùy chỉnh để tìm kiếm không phân biệt dấu tiếng Việt
+                matcher: function(params, data) {
+                    if ($.trim(params.term) === '') {
+                        return data;
+                    }
+                    
+                    function removeVietnameseTones(str) {
+                        str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
+                        str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
+                        str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
+                        str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
+                        str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
+                        str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
+                        str = str.replace(/đ/g, "d");
+                        str = str.replace(/À|Á|Ạ|Ả|Ã|Â|Ầ|Ấ|Ậ|Ẩ|Ẫ|Ă|Ằ|Ắ|Ặ|Ẳ|Ẵ/g, "A");
+                        str = str.replace(/È|É|Ẹ|Ẻ|Ẽ|Ê|Ề|Ế|Ệ|Ể|Ễ/g, "E");
+                        str = str.replace(/Ì|Í|Ị|Ỉ|Ĩ/g, "I");
+                        str = str.replace(/Ò|Ó|Ọ|Ỏ|Õ|Ô|Ồ|Ố|Ộ|Ổ|Ỗ|Ơ|Ờ|Ớ|Ợ|Ở|Ỡ/g, "O");
+                        str = str.replace(/Ù|Ú|Ụ|Ủ|Ũ|Ư|Ừ|Ứ|Ự|Ử|Ữ/g, "U");
+                        str = str.replace(/Ỳ|Ý|Ỵ|Ỷ|Ỹ/g, "Y");
+                        str = str.replace(/Đ/g, "D");
+                        return str;
+                    }
+                    
+                    var term = removeVietnameseTones(params.term.toLowerCase());
+                    var text = removeVietnameseTones(data.text.toLowerCase());
+                    
+                    if (text.indexOf(term) > -1) {
+                        return data;
+                    }
+                    
+                    return null;
+                }
+            });
+            
+            // Khởi tạo Select2 cho dropdown "Đến"
+            $('#toLocation').select2({
+                theme: 'bootstrap-5',
+                placeholder: '-- Chọn điểm đến --',
+                allowClear: true,
+                language: {
+                    noResults: function() {
+                        return "Không tìm thấy kết quả";
+                    },
+                    searching: function() {
+                        return "Đang tìm kiếm...";
+                    }
+                },
+                // Tùy chỉnh để tìm kiếm không phân biệt dấu tiếng Việt
+                matcher: function(params, data) {
+                    if ($.trim(params.term) === '') {
+                        return data;
+                    }
+                    
+                    function removeVietnameseTones(str) {
+                        str = str.replace(/à|á|ạ|ả|ã|â|ầ|ấ|ậ|ẩ|ẫ|ă|ằ|ắ|ặ|ẳ|ẵ/g, "a");
+                        str = str.replace(/è|é|ẹ|ẻ|ẽ|ê|ề|ế|ệ|ể|ễ/g, "e");
+                        str = str.replace(/ì|í|ị|ỉ|ĩ/g, "i");
+                        str = str.replace(/ò|ó|ọ|ỏ|õ|ô|ồ|ố|ộ|ổ|ỗ|ơ|ờ|ớ|ợ|ở|ỡ/g, "o");
+                        str = str.replace(/ù|ú|ụ|ủ|ũ|ư|ừ|ứ|ự|ử|ữ/g, "u");
+                        str = str.replace(/ỳ|ý|ỵ|ỷ|ỹ/g, "y");
+                        str = str.replace(/đ/g, "d");
+                        str = str.replace(/À|Á|Ạ|Ả|Ã|Â|Ầ|Ấ|Ậ|Ẩ|Ẫ|Ă|Ằ|Ắ|Ặ|Ẳ|Ẵ/g, "A");
+                        str = str.replace(/È|É|Ẹ|Ẻ|Ẽ|Ê|Ề|Ế|Ệ|Ể|Ễ/g, "E");
+                        str = str.replace(/Ì|Í|Ị|Ỉ|Ĩ/g, "I");
+                        str = str.replace(/Ò|Ó|Ọ|Ỏ|Õ|Ô|Ồ|Ố|Ộ|Ổ|Ỗ|Ơ|Ờ|Ớ|Ợ|Ở|Ỡ/g, "O");
+                        str = str.replace(/Ù|Ú|Ụ|Ủ|Ũ|Ư|Ừ|Ứ|Ự|Ử|Ữ/g, "U");
+                        str = str.replace(/Ỳ|Ý|Ỵ|Ỷ|Ỹ/g, "Y");
+                        str = str.replace(/Đ/g, "D");
+                        return str;
+                    }
+                    
+                    var term = removeVietnameseTones(params.term.toLowerCase());
+                    var text = removeVietnameseTones(data.text.toLowerCase());
+                    
+                    if (text.indexOf(term) > -1) {
+                        return data;
+                    }
+                    
+                    return null;
+                }
+            });
+        });
+    </script>
+}
